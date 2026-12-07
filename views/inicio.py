@@ -5,11 +5,10 @@ import utils
 
 df = utils.load_data()
 pm = utils.pm10_completo()
-
+#  Sección: Título Dashboard
 utils.page_header(
-    "Calidad del aire en Colombia · Promedios anuales",
-    "Dashboard del análisis exploratorio (EDA) de la Tarea 3 · Datos oficiales del IDEAM "
-    "a través de SISAIRE · Foco: material particulado PM10",
+    "Análisis Exploratorio y Visualización Interactiva de la Calidad de Aire en Colombia (Promedio Anual)",
+    "Datos oficiales del IDEAM a través de SISAIRE · Foco: material particulado PM10. Autora: Rocio Cuspoca Caro",
     "🌿",
 )
 
@@ -17,7 +16,7 @@ c1, c2, c3, c4 = st.columns(4)
 c1.metric("Registros en la base", f"{len(df):,}".replace(",", "."))
 c2.metric("Registros de PM10", f"{len(pm):,}".replace(",", "."))
 c3.metric("Periodo cubierto", f"{pm['Año'].min()}-{pm['Año'].max()}")
-c4.metric("Departamentos con PM10", pm["Nombre del Departamento"].nunique())
+c4.metric("Ubicaciones con PM10", pm["Nombre del Departamento"].nunique())
 
 st.write("")
 st.subheader("¿Qué encontrarás aquí?")
@@ -50,7 +49,7 @@ utils.callout(
     "<b>¿Cómo usar los filtros?</b> En el panel izquierdo puedes elegir el contaminante, "
     "las autoridades ambientales, el tipo de estación, los años y la cobertura mínima de "
     "datos. Las secciones de <i>Exploración</i> y <i>Visualizaciones</i> se actualizan al instante. "
-    "<i>Validación</i> y <i>Hallazgos</i> siempre usan todos los datos de PM10, igual que la Tarea 3.",
+    "<i>Validación</i> y <i>Hallazgos</i> siempre usan todos los datos de PM10.",
     "blue",
 )
 st.caption("Fuente: IDEAM, Subsistema de Información sobre Calidad del Aire (SISAIRE), "

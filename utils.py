@@ -1,8 +1,10 @@
+#Tarea 4 - Comunicación de resultados mediante dashboard interactivo.
+# Código para generar un dashboard en stremlite
+# Organizado por Rocio Cuspoca Caro
 """
 utils.py — Funciones compartidas por todas las páginas del dashboard.
 
-Aquí vive todo lo que NO es una página: carga y limpieza de datos (igual que en
-la Tarea 3), filtros del sidebar, estilos visuales y pequeñas ayudas de formato.
+Aquí vive todo lo que NO es una página: carga y limpieza de datos filtros del sidebar, estilos visuales y pequeñas ayudas de formato.
 """
 from pathlib import Path
 
@@ -37,7 +39,7 @@ GUIA_PM10_OMS = 15          # µg/m³, promedio anual (guía OMS 2021)
 
 
 # ----------------------------------------------------------------------------
-# Carga y limpieza (réplica de la preparación de datos de la Tarea 3, Parte 3)
+# Carga y limpieza (réplica de la preparación de datos)
 # ----------------------------------------------------------------------------
 @st.cache_data(show_spinner="Cargando datos de calidad del aire…")
 def load_data() -> pd.DataFrame:
@@ -61,11 +63,11 @@ def load_data() -> pd.DataFrame:
     df = df[df["Promedio"] >= 0].copy()
     df["Año"] = df["Año"].astype(int)
 
-    # 4. Variables derivadas (Parte 2 y Parte 3 de la Tarea 3)
+    # 4. Variables derivadas 
     df["Periodo"] = pd.cut(df["Año"], bins=[0, 2015, 2020, 2100], labels=PERIODOS)
 
     # Nivel Bajo / Medio / Alto según los percentiles 25 y 75 de CADA variable
-    # (para PM10 equivale a los cortes 27 y 45 µg/m³ usados en la Tarea 3).
+    # (para PM10 equivale a los cortes 27 y 45 µg/m³).
     p25 = df.groupby("Variable")["Promedio"].transform(lambda s: s.quantile(0.25))
     p75 = df.groupby("Variable")["Promedio"].transform(lambda s: s.quantile(0.75))
     df["Nivel"] = np.select(
@@ -108,12 +110,12 @@ def render_sidebar() -> dict:
         st.markdown("### 🎛️ Filtros")
         st.caption("Cambian las secciones *Exploración* y *Visualizaciones*.")
 
-        # Filtro categórico 1: variable (por defecto PM10, como en la Tarea 3)
+        # Filtro categórico 1: variable (por defecto PM10)
         variables = sorted(df["Variable"].unique())
         variable = st.selectbox(
             "Contaminante o variable", variables,
             index=variables.index("PM10"), key="f_variable",
-            help="La Tarea 3 se enfocó en PM10 (partículas menores a 10 micras).",
+            help="PM10:(partículas menores a 10 micras).",
         )
         dv = df[df["Variable"] == variable]
 

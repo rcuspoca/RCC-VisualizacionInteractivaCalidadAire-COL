@@ -2,7 +2,6 @@
 Sección 'Hallazgos' (Componente 2): narrativa para audiencia no técnica.
 Responde, en orden: ¿Qué analicé? ¿Qué encontré? ¿Qué significa? ¿Qué se recomendaría?
 Las cifras se calculan desde los datos, así el texto nunca se desactualiza.
-No depende de los filtros: resume las conclusiones de la Tarea 3 (PM10, todos los datos).
 """
 import pandas as pd
 import plotly.express as px

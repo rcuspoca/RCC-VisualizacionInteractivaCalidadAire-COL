@@ -26,7 +26,7 @@ utils.page_header(
     "✅",
 )
 utils.callout("Esta sección usa <b>todos los datos de PM10</b> y no cambia con los filtros: "
-              "replica la prueba estadística de la Tarea 3 (Parte 1).", "blue")
+              "prueba estadística.", "blue")
 st.write("")
 
 c1, c2, c3 = st.columns(3)

@@ -1,3 +1,4 @@
+
 """
 Sección 'Visualizaciones': los 8 gráficos de la Parte 3 de la Tarea 3, ahora
 interactivos (Plotly) y conectados a los filtros del sidebar.
@@ -34,7 +35,7 @@ pestanas = st.tabs([
 def lectura(que_muestra: str, tarea3: str):
     """Dos recuadros: lectura con los filtros actuales + conclusión de la Tarea 3."""
     utils.callout(f"<b>Qué muestra con tus filtros:</b> {que_muestra}")
-    utils.callout(f"<b>Conclusión del análisis (Tarea 3, PM10, todos los datos):</b> {tarea3}", "blue")
+    utils.callout(f"<b>Conclusión del análisis:</b> {tarea3}", "blue")
 
 
 # ① Barras: frecuencia de registros por año ---------------------------------
