@@ -9,6 +9,37 @@ Para el desarrollo del análisis se utilizó el conjunto de datos “Calidad del
 
 Se seleccionó este dataset por su carácter oficial y su cobertura de diferentes estaciones, municipios, departamentos y periodos de tiempo, lo que permite explorar el comportamiento de la calidad del aire desde una perspectiva nacional. Además, sus variables facilitan la comparación de mediciones, la identificación de posibles diferencias entre registros y la generación de información visual que puede contribuir a comprender la situación ambiental y apoyar la toma de decisiones.
 
+- Captura Pantalla Dashboard:
+<img width="1499" height="763" alt="image" src="https://github.com/user-attachments/assets/b713cf61-00ee-4784-bc81-fe4b4bfaf09f" />
+- Link: https://rcc-visualizacioninteractivacalidadaire-col-gjdjhrnzy4uuvbuift.streamlit.app/
+- Hallazgos:
+- Configuración GitHub:
+  Ingresar a Crear un nuevo repositorio.
+  Por ejemplo:
+   Nombre: dashboard-calidad-aire-version2
+   Descripción: Nueva versión del dashboard de calidad del aire en Colombia.
+   Visibilidad: Public.
+   Desabilitar el repositorio con README.
+- Alistamiento carga del código en GitHub:
+  El código fue desarrollado en Visual Studio Code, se usaron las siguientes instrucciones publicación de forma local y subida del código fuente a GitHub:
+  Desde consola Terminal, ejecutar streamlit run app.py, a nivel local desde un navegador colocar esta Local URL: http://localhost:8501, en este punto observamos que se             despliega el dashboard a nivel local.
+   Desde consola Terminal ejecutar:
+     git  init --> Respuesta: Reinitialized existing Git repository in D:/Carpeta/dashboard-calidad-aire-version2/.git/
+     git add .
+     git config --global --add safe.directory D:/Carpeta/NombreProyectoVisualStudio
+     git commit -m "Primera version: Hacer una descripción"
+     git branch -M main
+     git push -u origin main
+Con las anteriores ejecuciones el código fuente queda cargado en el repositorio de GitHub.
+- Publicación en Streamlit Community Cloud
+  Ingresar a Streamlit Community Cloud
+  Crear nueva aplicación
+  Seleccionar el nombre del repositorio donde se cargó el código fuente del dashboard
+  Seleccionar Branch: main
+  Seleccionar Main fila path: app.py
+  Guardar y automática se generó la URL donde queda publicado el dashboard.
+- Datos Estudiante
+  Rocio Cuspoca Caro, Programación para el Análisis de Datos (203238834), UNAD, 07/12/2026.
 ## Estructura
 
 ```
