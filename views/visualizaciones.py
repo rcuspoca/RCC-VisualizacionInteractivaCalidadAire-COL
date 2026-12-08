@@ -1,6 +1,6 @@
 
 """
-Sección 'Visualizaciones': los 8 gráficos de la Parte 3 de la Tarea 3, ahora
+Sección 'Visualizaciones': los gráficos de la Parte 3 de la Tarea 3, ahora
 interactivos (Plotly) y conectados a los filtros del sidebar.
 Cada pestaña = un gráfico + una lectura en lenguaje sencillo.
 """
@@ -20,22 +20,22 @@ es_pm10 = var == "PM10"
 
 utils.page_header(
     "Visualizaciones",
-    f"Ocho gráficos de <b>{var}</b> que se actualizan con los filtros del panel izquierdo.",
+    f"Gráficos de <b>{var}</b> que se actualizan con los filtros del panel izquierdo.",
     "📊",
 )
 if df.empty:
     utils.no_data_stop()
 
 pestanas = st.tabs([
-    "① Registros por año", "② Distribución", "③ Por periodo", "④ Excedencias",
+    "① Registros por año", "② Distribución", "③ Por periodo", "④ Relación de datos",
     "⑤ Datos por nivel", "⑥ Escalamiento", "⑦ Tendencia", "⑧ Periodo × nivel",
 ])
 
 
 def lectura(que_muestra: str, tarea3: str):
-    """Dos recuadros: lectura con los filtros actuales + conclusión de la Tarea 3."""
+    """Dos recuadros: lectura con los filtros actuales + conclusión."""
     utils.callout(f"<b>Qué muestra con tus filtros:</b> {que_muestra}")
-    utils.callout(f"<b>Conclusión del análisis:</b> {tarea3}", "blue")
+    utils.callout(f"<b>Para quién toma decisiones:</b> {tarea3}", "blue")
 
 
 # ① Barras: frecuencia de registros por año ---------------------------------
@@ -74,8 +74,11 @@ with pestanas[1]:
         f"la mitad de los registros está entre {fnum(q1)} y {fnum(q3)} {u}, con mediana de "
         f"{fnum(q2)} {u}. Hay {n_atip} valores muy alejados del resto (puntos sueltos a la derecha). "
         "Pueden ser episodios reales de contaminación y no necesariamente errores.",
-        "el 50 % central está entre 27 y 45 µg/m³ (mediana 34,68) y hay 170 valores atípicos "
-        "sobre 72 µg/m³. La distribución es asimétrica: pocas estaciones con valores muy altos.",
+       "Aunque la mitad de las mediciones se mantiene en niveles aceptables (entre 27 y 45 µg/m³, debajo del límite de 50)," 
+        "se detectaron 170 picos críticos por encima de 72 µg/m³. El problema no está en todo el territorio, "
+        "sino concentrado en unas pocas estaciones específicas donde se deben focalizar los controles."   
+        "(Nota: µg/m³ significa microgramos por metro cúbico; es la medida de peso de partículas de polvo" 
+        "suspendidas en un cubo de aire de 1 metro por lado)",
     )
 
 # ③ Pie: proporción por periodo ----------------------------------------------
@@ -95,31 +98,213 @@ with pestanas[2]:
         "El gráfico circular sirve con pocas categorías, pero no sirve para ver tendencias.",
     )
 
-# ④ Scatter: excedencias vs días ---------------------------------------------
+# ④ plotly_chart: Relación entre variables ---------------------------------------------
 with pestanas[3]:
-    sc = df[["Excedencias limite actual", "Días de excedencias", "Estación", "Año"]].dropna()
-    fig = px.scatter(sc, x="Excedencias limite actual", y="Días de excedencias",
-                     opacity=0.5, hover_data=["Estación", "Año"],
-                     color_discrete_sequence=[utils.TEAL],
-                     title="Más veces sobre el límite = más días sobre el límite")
-    r = np.nan
-    if len(sc) > 2 and sc["Excedencias limite actual"].nunique() > 1:
-        r = sc["Excedencias limite actual"].corr(sc["Días de excedencias"])
-        b, a = np.polyfit(sc["Excedencias limite actual"], sc["Días de excedencias"], 1)
-        xs = np.array([0, sc["Excedencias limite actual"].max()])
-        fig.add_trace(go.Scatter(x=xs, y=a + b * xs, mode="lines", name="Tendencia",
-                                 line=dict(color=utils.ROJO, width=3)))
-    fig.update_xaxes(title="Veces que se superó el límite")
-    fig.update_yaxes(title="Días con superación del límite")
-    st.plotly_chart(utils.style_fig(fig), width="stretch")
-    lectura(
-        f"la relación entre ambas medidas es {'fuerte' if r == r and abs(r) >= .7 else 'moderada o débil'}"
-        f" (coeficiente {fnum(r, 2)}). Las estaciones que superan el límite muchas veces también lo "
-        "superan muchos días.",
-        "relación positiva fuerte (0,85 con toda la base). Es esperable porque ambas miden lo mismo "
-        "desde dos ángulos; no significa que una cause la otra. Se detectó una franja de ~30 días "
-        "repetidos que conviene revisar con la fuente.",
+    st.markdown("### 🔗 Correlaciones")
+    st.markdown(
+        "¿Qué variables se mueven juntas? Explora el mapa de calor, las asociaciones "
+        "más fuertes y por qué asociación no significa causalidad."
     )
+
+    alcance = st.radio(
+        "Datos a analizar en correlaciones",
+        [
+            "Solo la variable y los filtros del panel izquierdo",
+            "Toda la base (como en la Tarea 3)",
+        ],
+        horizontal=True,
+        key="alcance_correlaciones",
+    )
+    base_corr = utils.load_data() if alcance.startswith("Toda") else df
+
+    if base_corr.empty:
+        st.info("No hay datos disponibles para calcular correlaciones con esta selección.")
+    else:
+        cols_corr = {
+            "Año": "Año",
+            "Tiempo de exposición (horas)": "Tiempo de exposición",
+            "No. de datos": "Cantidad de datos",
+            "Representatividad Temporal": "Cobertura del año",
+            "Excedencias limite actual": "Veces sobre el límite",
+            "Porcentaje excedencias limite actual": "% sobre el límite",
+            "Días de excedencias": "Días sobre el límite",
+        }
+        disponibles = [c for c in cols_corr if c in base_corr.columns]
+        num_corr = (
+            base_corr[disponibles]
+            .apply(pd.to_numeric, errors="coerce")
+            .rename(columns=cols_corr)
+        )
+        constantes = [c for c in num_corr.columns if num_corr[c].nunique(dropna=True) < 2]
+        num_corr = num_corr.drop(columns=constantes)
+
+        if num_corr.shape[1] < 2:
+            st.info(
+                "Con estos filtros no hay suficientes variables numéricas con variación "
+                "para calcular correlaciones. Amplía la selección."
+            )
+        else:
+            if constantes:
+                utils.callout(
+                    "Se omitieron por no variar con esta selección: <b>"
+                    + ", ".join(constantes)
+                    + "</b>.",
+                    "warn",
+                )
+
+            corr = num_corr.corr(method="pearson")
+            mask = np.triu(np.ones(corr.shape, dtype=bool))
+            vis = corr.mask(mask)
+
+            with st.container(border=True):
+                fig = px.imshow(
+                    vis,
+                    text_auto=".2f",
+                    color_continuous_scale="RdBu_r",
+                    zmin=-1,
+                    zmax=1,
+                    aspect="auto",
+                    title="Mapa de calor: qué tanto se mueven juntas las variables",
+                )
+                fig.update_xaxes(tickangle=-35)
+                fig.update_layout(coloraxis_colorbar=dict(title="Correlación"))
+                st.plotly_chart(utils.style_fig(fig, 480), width="stretch")
+                utils.callout(
+                    "<b>Cómo leerlo:</b> el valor va de −1 a +1. "
+                    "<b>Cerca de +1 (rojo):</b> cuando una variable sube, la otra también. "
+                    "<b>Cerca de −1 (azul):</b> cuando una sube, la otra baja. "
+                    "<b>Cerca de 0 (blanco):</b> no hay una relación lineal clara."
+                )
+
+            pares = corr.where(~mask).stack().reset_index()
+            pares.columns = ["Variable 1", "Variable 2", "Correlación"]
+            pares["Fuerza"] = pd.cut(
+                pares["Correlación"].abs(),
+                [-0.01, 0.4, 0.7, 1.0],
+                labels=["Débil", "Moderada", "Fuerte"],
+            )
+            pares["Sentido"] = np.where(
+                pares["Correlación"] >= 0, "Positiva", "Negativa"
+            )
+            pares = pares.reindex(
+                pares["Correlación"].abs().sort_values(ascending=False).index
+            ).reset_index(drop=True)
+
+            izq, der = st.columns([3, 2])
+            with izq:
+                with st.container(border=True):
+                    st.markdown("#### 🏅 Las 10 asociaciones más fuertes")
+                    st.dataframe(
+                        pares.head(10),
+                        hide_index=True,
+                        width="stretch",
+                        column_config={
+                            "Correlación": st.column_config.NumberColumn(format="%.3f")
+                        },
+                    )
+
+            with der:
+                top = pares.iloc[0]
+                if {
+                    top["Variable 1"],
+                    top["Variable 2"],
+                } == {"Veces sobre el límite", "Días sobre el límite"}:
+                    explicacion = (
+                        "Las estaciones que registran más superaciones del límite "
+                        "también tienden a presentar más días con superación."
+                    )
+                else:
+                    explicacion = "Ambas variables tienden a subir o bajar juntas."
+                utils.card(
+                    "📌 Lo más importante, en palabras simples",
+                    f"<p>La relación más marcada es entre <b>{top['Variable 1']}</b> y "
+                    f"<b>{top['Variable 2']}</b> (correlación {fnum(top['Correlación'], 2)}, "
+                    f"{str(top['Fuerza']).lower()} y {top['Sentido'].lower()}).</p>"
+                    f"<p>{explicacion}</p>",
+                    utils.AZUL,
+                )
+
+            with st.container(border=True):
+                st.markdown("#### 🔍 Mira una relación de cerca")
+                c1, c2 = st.columns(2)
+                nombres = list(num_corr.columns)
+                vx = c1.selectbox(
+                    "Variable en el eje horizontal",
+                    nombres,
+                    index=nombres.index(top["Variable 1"])
+                    if top["Variable 1"] in nombres
+                    else 0,
+                    key="correlacion_x",
+                )
+                vy = c2.selectbox(
+                    "Variable en el eje vertical",
+                    nombres,
+                    index=nombres.index(top["Variable 2"])
+                    if top["Variable 2"] in nombres
+                    else 1,
+                    key="correlacion_y",
+                )
+                if vx == vy:
+                    st.info("Elige dos variables distintas.")
+                else:
+                    d = num_corr[[vx, vy]].dropna()
+                    r = d[vx].corr(d[vy])
+                    fig = px.scatter(
+                        d,
+                        x=vx,
+                        y=vy,
+                        opacity=0.45,
+                        color_discrete_sequence=[utils.TEAL],
+                        title=f"{vx} vs {vy} · correlación {fnum(r, 2)}",
+                    )
+                    if len(d) > 2 and d[vx].nunique() > 1:
+                        pendiente, intercepto = np.polyfit(d[vx], d[vy], 1)
+                        xs = np.array([d[vx].min(), d[vx].max()])
+                        fig.add_scatter(
+                            x=xs,
+                            y=intercepto + pendiente * xs,
+                            mode="lines",
+                            name="Tendencia",
+                            line=dict(color=utils.ROJO, width=3),
+                        )
+                    st.plotly_chart(utils.style_fig(fig, 420), width="stretch")
+
+            a, b = st.columns(2)
+            with a:
+                utils.card(
+                    "✔️ Lo que sí muestra",
+                    "<ul>"
+                    "<li>Que las variables <b>tienden a moverse juntas</b> (asociación).</li>"
+                    "<li>Con toda la base, las veces sobre el límite y los días sobre el límite "
+                    "presentan una correlación aproximada de <b>0,85</b>.</li>"
+                    "<li>Tiempo de exposición y cantidad de datos presentan una relación "
+                    "negativa marcada, asociada a la forma de medición.</li>"
+                    "<li>Algunas variables pueden <b>repetir información</b>, por lo que "
+                    "conviene evaluar si es necesario incluir ambas en un modelo.</li>"
+                    "</ul>",
+                    utils.TEAL,
+                )
+            with b:
+                utils.card(
+                    "⚠️ Lo que NO demuestra",
+                    "<ul>"
+                    "<li>Que una variable <b>cause</b> a la otra. La correlación es simétrica "
+                    "y no indica dirección.</li>"
+                    "<li>Que una asociación observada represente por sí sola un efecto "
+                    "sobre el nivel de contaminación.</li>"
+                    "<li>Que la relación sea necesariamente lineal o se mantenga igual "
+                    "en todos los grupos y periodos.</li>"
+                    "</ul>",
+                    utils.NARANJA,
+                )
+            utils.callout(
+                "<b>Para quien toma decisiones:</b> Los resultados muestran que algunas variables "
+                "presentan comportamientos relacionados y que, en particular, "
+                "un mayor tiempo de exposición está asociado con una menor cantidad de datos registrados.  "
+                "Por ello, se recomienda revisar la integridad y disponibilidad de los registros antes de comparar resultados "
+                "o utilizarlos para tomar decisiones. Esto permitirá reducir el riesgo de interpretar información incompleta o duplicada.",
+                "blue",
+            )
 
 # ⑤ Violín: nº de datos por nivel ---------------------------------------------
 with pestanas[4]:
@@ -159,11 +344,16 @@ with pestanas[5]:
         fig.update_layout(title="Misma forma, distinta escala: antes y después de estandarizar")
         st.plotly_chart(utils.style_fig(fig, 560), width="stretch")
         lectura(
-            "al estandarizar, cada variable queda centrada en 0 y con dispersión 1: ahora se pueden "
-            "comparar variables de tamaños muy distintos. <b>La forma de las barras no cambia</b>.",
-            "la estandarización funcionó (media ≈ 0, desviación ≈ 1) pero no corrige la asimetría ni los "
-            "valores extremos; para análisis más robustos se sugiere RobustScaler o transformar con logaritmo.",
+             "Ajustar las variables a una escala común permite comparar medidas muy distintas"
+            "(como concentración de contaminantes y cantidad de datos válidos) sobre una misma referencia, "
+            "pero no apaga ni corrige los picos extremos ni el desbalance de los datos. ",
+            "Si se van a construir modelos o priorizar acciones sin que unos pocos valores altos "
+            "distorsionen el análisis, el equipo técnico debe aplicar ajustes de escala resistentes "
+            "a valores extremos o escalas logarítmicas (que comprimen los picos muy altos para ver mejor "
+            "el comportamiento general).",           
         )
+
+       
 
 # ⑦ Tendencia temporal -----------------------------------------------------------
 with pestanas[6]:
@@ -197,8 +387,8 @@ with pestanas[6]:
             f"{fnum(p1['Promedio'])} {u} ({'+' if cambio > 0 else ''}{fnum(cambio)} %). "
             "Las barras grises muestran cuántas mediciones hay detrás de cada año.",
             "PM10 baja de ≈ 42,7 (2011) a ≈ 26,7 µg/m³ (2025), cerca de −37 %. El salto de 2017 coincide "
-            "con más estaciones, así que parte del descenso puede deberse a cambios en la red y no solo a mejor aire.",
-        )
+            "con más estaciones, así que parte del descenso puede deberse a cambios en la red y no solo a mejor aire.",            
+        )       
     else:
         st.info("Selecciona al menos dos años para ver la tendencia.")
 
